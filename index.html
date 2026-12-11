@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>AI Learning Academy - Interactive Review Tool</title>
+    <style>
+        :root {
+            --primary-color: #1a365d;
+            --accent-day1: #2b6cb0;
+            --accent-day2: #c53030;
+            --accent-day3: #2f855a;
+            --accent-day4: #6b46c1;
+            --bg-light: #f7fafc;
+            --text-dark: #2d3748;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-dark);
+            background-color: var(--bg-light);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar styling */
+        #sidebar {
+            width: 320px;
+            background: white;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, width 0.3s ease;
+            z-index: 10;
+            position: relative;
+        }
+
+        #sidebar.collapsed {
+            width: 0;
+            overflow: hidden;
+            border-right: none;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            background: var(--primary-color);
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-content {
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        .glossary-item {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .glossary-term {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 14px;
+            margin-bottom: 3px;
+        }
+
+        .glossary-def {
+            font-size: 13px;
+            color: #4a5568;
+            line-height: 1.4;
+        }
+
+        /* Main content styling */
+        #main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Top Nav Bar */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header-title-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .toggle-sidebar-btn {
+            background: transparent;
+            border: 1px solid white;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .toggle-sidebar-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        nav {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #cbd5e0;
+            border: none;
+            background: transparent;
+            font-weight: 600;
+            font-size: 15px;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-tab:hover {
+            color: white;
+        }
+
+        /* Day Accent Indicators */
+        .nav-tab[data-day="1"].active { color: white; border-bottom-color: var(--accent-day1); }
+        .nav-tab[data-day="2"].active { color: white; border-bottom-color: var(--accent-day2); }
+        .nav-tab[data-day="3"].active { color: white; border-bottom-color: var(--accent-day3); }
+        .nav-tab[data-day="4"].active { color: white; border-bottom-color: var(--accent-day4); }
+
+        /* Workspace Area */
+        #workspace {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .mode-toggle-group button {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .mode-toggle-group button:first-child {
+            border-radius: 4px 0 0 4px;
+        }
+
+        .mode-toggle-group button:last-child {
+            border-radius: 0 4px 4px 0;
+            border-left: none;
+        }
+
+        /* Mode Button Active Colors dynamically set */
+        .mode-btn.active {
+            color: white;
+        }
+        .day-1-active .mode-btn.active { background-color: var(--accent-day1); border-color: var(--accent-day1); }
+        .day-2-active .mode-btn.active { background-color: var(--accent-day2); border-color: var(--accent-day2); }
+        .day-3-active .mode-btn.active { background-color: var(--accent-day3); border-color: var(--accent-day3); }
+        .day-4-active .mode-btn.active { background-color: var(--accent-day4); border-color: var(--accent-day4); }
+
+        /* Subtabs for Day 2 */
+        .subtab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .subtab-btn {
+            padding: 6px 14px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+            transition: background 0.2s;
+        }
+
+        .subtab-btn.active {
+            background-color: var(--accent-day2);
+            color: white;
+        }
+
+        /* Panel Layouts */
+        .day-panel {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .day-panel.active {
+            display: flex;
+        }
+
+        .review-mode-content, .self-check-mode-content {
+            display: none;
+        }
+
+        .review-mode-content.active, .self-check-mode-content.active {
+            display: block;
+        }
+
+        /* Card details */
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 0;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .day-1-active .card-title { color: var(--accent-day1); border-left: 4px solid var(--accent-day1); padding-left: 10px; }
+        .day-2-active .card-title { color: var(--accent-day2); border-left: 4px solid var(--accent-day2); padding-left: 10px; }
+        .day-3-active .card-title { color: var(--accent-day3); border-left: 4px solid var(--accent-day3); padding-left: 10px; }
+        .day-4-active .card-title { color: var(--accent-day4); border-left: 4px solid var(--accent-day4); padding-left: 10px; }
+
+        ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        /* Flashcards */
+        .flashcard {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+            overflow: hidden;
+        }
+
+        .flashcard:hover {
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .flashcard-question {
+            padding: 15px 20px;
+            font-weight: 600;
+            background: #edf2f7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .flashcard-answer {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid var(--border-color);
+            display: none;
+            line-height: 1.5;
+        }
+
+        .flashcard.revealed .flashcard-answer {
+            display: block;
+        }
+
+        /* Progress bar tracker */
+        .progress-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            background: #edf2f7;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+
+        .progress-checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        /* Highlight text styling */
+        .highlight-term {
+            background-color: #fef3c7;
+            font-weight: 600;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="day-1-active">
+
+    <!-- Sidebar Panel -->
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <span>Glossary Search</span>
+            <button class="toggle-sidebar-btn" onclick="toggleSidebar()">✕</button>
+        </div>
+        <div class="sidebar-content">
+            <input type="text" id="glossarySearch" class="search-box" placeholder="Search terms across all days..." oninput="searchGlossary()">
+            <div id="glossaryList">
+                <!-- Terms added dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Main content frame -->
+    <div id="main-container">
+        <header>
+            <div class="header-title-area">
+                <button class="toggle-sidebar-btn" onclick="toggleSidebar()">☰ Glossary</button>
+                <h1 style="margin:0; font-size: 20px;">AI Learning Academy Review</h1>
+            </div>
+            <nav>
+                <button class="nav-tab active" data-day="1" onclick="switchDay('1')">Day 1: AI Fundamentals</button>
+                <button class="nav-tab" data-day="2" onclick="switchDay('2')">Day 2: Ethical AI</button>
+                <button class="nav-tab" data-day="3" onclick="switchDay('3')">Day 3: AI Applications</button>
+                <button class="nav-tab" data-day="4" onclick="switchDay('4')">Day 4: AI in Your Classroom</button>
+            </nav>
+        </header>
+
+        <div id="workspace">
+            <div class="control-row">
+                <div class="mode-toggle-group">
+                    <button id="btnReview" class="mode-btn active" onclick="switchMode('review')">Review Mode</button>
+                    <button id="btnSelfCheck" class="mode-btn" onclick="switchMode('selfcheck')">Self-Check Mode</button>
+                </div>
+                <div class="progress-indicator">
+                    <input type="checkbox" id="progressCheckbox" class="progress-checkbox" onchange="updateProgress()">
+                    <span id="progressLabel">Mark Day 1 as Completed</span>
+                </div>
+            </div>
+
+            <!-- DAY 1 PANEL -->
+            <div id="day1Panel" class="day-panel active">
+                <div class="review-mode-content active">
+                    <div class="card">
+                        <div class="card-title">Core Mechanics of AI</div>
+                        <ul>
+                            <li><strong>Machine Learning:</strong> Creating statistical models from data rather than writing explicit rules.</li>
+                            <li><strong>Neural Networks:</strong> Layered computing nodes mimicking biological neural structures to recognize complex patterns.</li>
+                            <li><strong>Generative AI:</strong> Models trained on massive data parameters to generate realistic novel output (text, imagery, code).</li>
+                            <li><strong>Tokenization:</strong> Breaking natural text down into discrete numerical sub-words so neural models can calculate context matrices.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Key Frameworks</div>
+                        <ul>
+                            <li><strong>Limitations of LLMs:</strong> Data cutoff dates, hallucination risks, contextual input limits, and computation cost scaling issues.</li>
+                            <li><strong>Capabilities:</strong> High accuracy in classification, quick linguistic transformations, zero-shot coding translation, and contextual summation.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="self-check-mode-content">
+                    <!-- Flashcards generated via Javascript -->
+                </div>
+            </div>
+
+            <!-- DAY 2 PANEL -->
+            <div id="day2Panel" class="day-panel">
+                <div class="subtab-container">
+                    <button class="subtab-btn active" onclick="switchSubtab('privacy')">Privacy</button>
+                    <button class="subtab-btn" onclick="switchSubtab('fairness')">Fairness & Bias</button>
+                    <button class="subtab-btn" onclick="switchSubtab('transparency')">Transparency</button>
+                    <button class="subtab-btn" onclick="switchSubtab('alignment')">Alignment & Safety</button>
+                </div>
+
+                <div class="review-mode-content active">
+                    <!-- Privacy Content -->
+                    <div id="sec-privacy" class="subtab-content">
+                        <div class="card">
+                            <div class="card-title">Information Privacy & AI</div>
+                            <ul>
+                                <li><strong>Informational Privacy:</strong> The claim of individuals to determine for themselves when, how, and to what extent information about them is communicated to others.</li>
+                                <li><strong>Data Scraping:</strong> Mass extraction of internet training data, which often contains sensitive personal profiles without direct consent.</li>
+                                <li><strong>Right to be Forgotten:</strong> The challenge of purging specific personal information after a neural net model has already trained on it.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <!-- Fairness Content -->
+                    <div id="sec-fairness" class="subtab-content" style="display:none;">
+                        <div class="card">
+                            <div class="card-title">Algorithmic Fairness & Bias</div>
+                            <ul>
+                                <li><strong>Algorithmic Bias:</strong> Systemic errors that lead to unfair distributions of resources or penalties.</li>
+                                <li><strong>Direct Discrimination:</strong> Explicitly using protected attributes (e.g., race, gender) in system decision rules.</li>
+                                <li><strong>Indirect Discrimination:</strong> Using neutral proxy variables (e.g., zip codes) that correlate heavily with protected attributes, causing a disparate impact.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <!-- Transparency Content -->
+                    <div id="sec-transparency" class="subtab-content" style="display:none;">
+                        <div class="card">
+                            <div class="card-title">Explainability & Black Box Models</div>
+                            <ul>
+                                <li><strong>Black Box Problem:</strong> Modern deep learning neural nets feature billions of parameters, making human interpretation of step-by-step logic difficult.</li>
+                                <li><strong>Explainable AI (XAI):</strong> Developing auxiliary diagnostic tools to interpret how and why models arrived at particular outputs.</li>
+                                <li><strong>The Trade-off:</strong> Highly accurate complex models generally possess lower inherent explainability than simpler linear systems.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <!-- Alignment Content -->
+                    <div id="sec-alignment" class="subtab-content" style="display:none;">
+                        <div class="card">
+                            <div class="card-title">The Alignment Problem & AI Safety</div>
+                            <ul>
+                                <li><strong>Alignment Problem:</strong> Ensuring autonomous AI actions strictly align with human values, intentions, and safety rules.</li>
+                                <li><strong>Distributional Shift:</strong> When a deployed model encounters environments or populations fundamentally different from its training data distribution, leading to silent failures.</li>
+                                <li><strong>RLHF (Reinforcement Learning from Human Feedback):</strong> Tuning raw base models to align outputs with helpfulness, honesty, and harmlessness criteria.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="self-check-mode-content">
+                    <!-- Flashcards generated via Javascript -->
+                </div>
+            </div>
+
+            <!-- DAY 3 PANEL -->
+            <div id="day3Panel" class="day-panel">
+                <div class="review-mode-content active">
+                    <div class="card">
+                        <div class="card-title">AI Applications Across Domains</div>
+                        <ul>
+                            <li><strong>Prompt Engineering:</strong> Structuring context, system roles, constraints, examples (few-shot), and sequential chains (chain-of-thought) to maximize LLM performance.</li>
+                            <li><strong>Real-World Use Cases:</strong> Synthesizing educational material, developing grading guides, creating domain-specific datasets, and translation tasks.</li>
+                            <li><strong>Evaluation:</strong> Fact-checking generated answers against verified source material to combat hallucinations.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="self-check-mode-content">
+                    <!-- Flashcards generated via Javascript -->
+                </div>
+            </div>
+
+            <!-- DAY 4 PANEL -->
+            <div id="day4Panel" class="day-panel">
+                <div class="review-mode-content active">
+                    <div class="card">
+                        <div class="card-title">Integrating AI into the Classroom</div>
+                        <ul>
+                            <li><strong>AI Course Designations:</strong>
+                                <ul>
+                                    <li><strong>AI-Enable:</strong> Enhance teaching and learning mechanics using productivity-based AI assistants.</li>
+                                    <li><strong>AI-Know:</strong> Students learn to analyze, critique, and understand the structures and impacts of AI.</li>
+                                    <li><strong>AI-Use:</strong> Integrating AI tools in assignments and workflows to build practical competencies.</li>
+                                    <li><strong>AI-Build:</strong> Training students to write code, compile weights, or program AI systems directly.</li>
+                                    <li><strong>Ethical-AI:</strong> Critically evaluating algorithmic fairness, safety, and systemic social consequences.</li>
+                                </ul>
+                            </li>
+                            <li><strong>Pedagogical Alignment:</strong> Redesigning assessments to emphasize critical thinking, synthesis, and peer defense over rote retrieval tasks.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="self-check-mode-content">
+                    <!-- Flashcards generated via Javascript -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Interactive State Management
+        let currentDay = '1';
+        let currentMode = 'review';
+        let currentSubtab = 'privacy';
+
+        // Glossary Data
+        const glossaryData = [
+            { term: "Informational Privacy", def: "The claim of individuals to determine for themselves when, how, and to what extent personal data is shared with others." },
+            { term: "Black Box Model", def: "A system whose internal calculations are hidden or too complex for human interpretation (e.g., deep neural networks)." },
+            { term: "Distributional Shift", def: "A mismatch between deployment data and the training set distribution causing models to perform poorly on real tasks." },
+            { term: "Wrongful Discrimination", def: "Incurring unfair treatment to individuals based on group associations or protected characteristics without rational foundation." },
+            { term: "Algorithmic Bias", def: "Systemic, repeatable errors within computer systems that produce unfair or unequal outcomes among demographics." },
+            { term: "AI-Enable (Designation)", def: "Enhancing teaching frameworks and educational operations using assistive AI tools." },
+            { term: "AI-Know (Designation)", def: "Empowering students with foundational technical understanding and practical limitations of artificial intelligence systems." },
+            { term: "AI-Use (Designation)", def: "Actively employing generative models and algorithms to execute practical, domain-specific tasks." },
+            { term: "AI-Build (Designation)", def: "Developing, coding, fine-tuning, and implementing machine learning architectures locally or via APIs." },
+            { term: "Ethical-AI (Designation)", def: "Investigating, mitigating, and evaluating the societal, systemic, and environmental consequences of AI systems." },
+            { term: "Indirect Discrimination", def: "Neutral-looking criteria or variables (e.g., postal codes) that disproportionately exclude protected demographics, leading to disparate impact." },
+            { term: "Direct Discrimination", def: "Explicitly incorporating protected attributes directly inside analytical training features or decision parameters." }
+        ];
+
+        // Flashcard Data per Day
+        const flashcards = {
+            '1': [
+                { q: "How do neural networks process input differently from traditional software?", a: "Instead of running on hardcoded 'if-else' rules, they dynamically weigh data parameters through multiple connected layers of nodes to build their own statistical mapping patterns." },
+                { q: "What is tokenization in large language models?", a: "It is the mathematical splitting of raw text strings into numeric sub-words ('tokens') so semantic layers can compute directional matrices of contextual relationship." },
+                { q: "Name three major limitations of modern generative models.", a: "1. Fact hallucination. 2. Data cut-off limits. 3. Extreme resource costs and high compute overhead." }
+            ],
+            '2': [
+                { q: "What is the fundamental difference between direct and indirect algorithmic discrimination?", a: "Direct discrimination uses protected variables (e.g. sex/race) directly in decision processes; indirect discrimination employs proxy variables (e.g. zip codes, schooling years) which yield functionally identical discriminatory results." },
+                { q: "Why does training a model on historical data risk replicating bias?", a: "Historical datasets capture pre-existing societal inequities, meaning the model's optimizations mathematically maximize historical inequality rather than ideal fairness." },
+                { q: "What does XAI (Explainable AI) aim to solve?", a: "It designs secondary interpretability metrics to explain the weights, variables, and paths a black-box model used to construct specific predictions or decisions." }
+            ],
+            '3': [
+                { q: "What makes system prompts more stable than user chat prompts?", a: "System prompts run on top-level API instructions specifying global constraints, tone boundaries, safety constraints, and formatting schemas that are harder to bypass." },
+                { q: "What is the objective of zero-shot vs. few-shot prompting?", a: "Zero-shot asks a task with no examples. Few-shot includes structured context examples within the prompt to show the model the target format before generating the answer." }
+            ],
+            '4': [
+                { q: "Which AI course designation focuses on teaching students how to program and train models?", a: "The 'AI-Build' designation focuses on programming, architectures, parameters, and building software or systems with machine learning components." },
+                { q: "How does pedagogical alignment change with generative AI?", a: "Assessments change from evaluating standard final drafts (easily generated) to checking student synthesis, oral defense, research workflows, and iterative development steps." }
+            ]
+        };
+
+        // Load on Init
+        window.onload = function() {
+            renderGlossary();
+            renderFlashcards();
+            loadProgress();
+        };
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('collapsed');
+        }
+
+        function switchDay(day) {
+            currentDay = day;
+            document.body.className = `day-${day}-active`;
+            
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.getAttribute('data-day') === day);
+            });
+
+            document.querySelectorAll('.day-panel').forEach((panel, i) => {
+                panel.classList.toggle('active', (i + 1).toString() === day);
+            });
+
+            renderFlashcards();
+            loadProgress();
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('btnReview').classList.toggle('active', mode === 'review');
+            document.getElementById('btnSelfCheck').classList.toggle('active', mode === 'selfcheck');
+
+            const activePanel = document.querySelector('.day-panel.active');
+            activePanel.querySelector('.review-mode-content').classList.toggle('active', mode === 'review');
+            activePanel.querySelector('.self-check-mode-content').classList.toggle('active', mode === 'selfcheck');
+        }
+
+        function switchSubtab(subtab) {
+            currentSubtab = subtab;
+            document.querySelectorAll('.subtab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('onclick').includes(subtab));
+            });
+            document.querySelectorAll('.subtab-content').forEach(cont => {
+                cont.style.display = cont.id === `sec-${subtab}` ? 'block' : 'none';
+            });
+        }
+
+        function renderGlossary() {
+            const list = document.getElementById('glossaryList');
+            list.innerHTML = '';
+            glossaryData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'glossary-item';
+                card.innerHTML = `<div class="glossary-term">${item.term}</div><div class="glossary-def">${item.def}</div>`;
+                list.appendChild(card);
+            });
+        }
+
+        function searchGlossary() {
+            const query = document.getElementById('glossarySearch').value.toLowerCase();
+            const items = document.querySelectorAll('.glossary-item');
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(query) ? 'block' : 'none';
+            });
+        }
+
+        function renderFlashcards() {
+            const activePanel = document.querySelector('.day-panel.active .self-check-mode-content');
+            if (!activePanel) return;
+            activePanel.innerHTML = '<h3 style="margin-top:0;">Click any flashcard below to reveal the answer</h3>';
+            
+            const cards = flashcards[currentDay] || [];
+            cards.forEach(fc => {
+                const div = document.createElement('div');
+                div.className = 'flashcard';
+                div.onclick = function() { this.classList.toggle('revealed'); };
+                div.innerHTML = `
+                    <div class="flashcard-question">
+                        <span>${fc.q}</span>
+                        <span>▼</span>
+                    </div>
+                    <div class="flashcard-answer">${fc.a}</div>
+                `;
+                activePanel.appendChild(div);
+            });
+        }
+
+        function loadProgress() {
+            const checkbox = document.getElementById('progressCheckbox');
+            const label = document.getElementById('progressLabel');
+            const status = localStorage.getItem(`day-${currentDay}-checked`) === 'true';
+            checkbox.checked = status;
+            label.innerText = `Mark Day ${currentDay} as Completed`;
+        }
+
+        function updateProgress() {
+            const checkbox = document.getElementById('progressCheckbox');
+            localStorage.setItem(`day-${currentDay}-checked`, checkbox.checked);
+        }
+    </script>
+</body>
+</html>
